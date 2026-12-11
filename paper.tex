@@ -1,0 +1,183 @@
+\documentclass[11pt]{article}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+
+\title{Aeroastrodynamic Logic Type Bound:\\
+A Specification and Verification Framework}
+\author{Vladimir Kulanov}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This paper describes a framework for documenting and verifying a Lean~4
+formalization entitled \emph{Aeroastrodynamic Logic Type Bound}. The contents
+of \texttt{Proof.lean} were not supplied: in particular, neither the theorem
+statement nor its proof is available. Consequently, the formalized mathematical
+model, the precise bound, and the status of machine verification cannot be
+determined. We present a conditional example of a type-indexed bound and
+explain how a supplied Lean development could be connected to a mathematical
+statement and independently checked. The example is illustrative and is not
+claimed to describe the missing formalization.
+\end{abstract}
+
+\section{Introduction and Motivation}
+
+Formal verification can make the assumptions and logical dependencies of
+mathematical arguments explicit. In applications involving aerodynamic or
+astrodynamic models, such clarity is useful because a bound may depend on
+domain restrictions, units, regularity assumptions, or properties of an
+underlying numerical model. A proof assistant can check a precisely stated
+theorem relative to its definitions and assumptions; it does not by itself
+establish that those definitions accurately represent a physical system.
+
+The title \emph{Aeroastrodynamic Logic Type Bound} suggests a relationship
+between a model, a logical or type-theoretic structure, and a bound. The title
+alone does not determine that relationship. Since \texttt{Proof.lean} was not
+provided, this paper does not attribute a particular theorem, physical
+interpretation, or proof to the formalization.
+
+\section{Mathematical Model and Definitions}
+
+The following definitions give an abstract example of the kind of statement
+that could be formalized. They are not a reconstruction of the missing Lean
+source.
+
+Let $S$ be a type of admissible states, and let $Q\colon S\to\mathbb{R}$ be a
+real-valued quantity. Let $A\colon S\to\mathrm{Prop}$ express an admissibility
+condition, and let $B\in\mathbb{R}$ be a proposed upper bound. The associated
+bound proposition is
+$$
+  \operatorname{Bound}(S,Q,A,B)
+  \;:\Longleftrightarrow\;
+  \forall s\in S,\quad A(s)\Longrightarrow Q(s)\leq B.
+$$
+Here $\forall s\in S$ denotes universal quantification over states of type
+$S$. This proposition is vacuously true if no state satisfies $A$; a separate
+existence condition, if needed, is
+$$
+  \exists s\in S,\quad A(s).
+$$
+
+A typed representation may instead use the subtype
+$$
+  S_A=\{s\in S\mid A(s)\}.
+$$
+A function $q\colon S_A\to\mathbb{R}$ can then express a quantity on admissible
+states, and its upper-bound proposition is
+$$
+  \forall x\in S_A,\quad q(x)\leq B.
+$$
+The choice between a predicate and a subtype is a modeling decision. Neither
+representation specifies which physical quantities, units, or assumptions
+occur in the unavailable source.
+
+\section{Main Theorem and Proof Sketch}
+
+\paragraph{Status of the requested theorem.}
+The theorem statement and proof from \texttt{Proof.lean} are missing.
+Accordingly, no main theorem of the named formalization can be stated or
+proved here. The following elementary theorem illustrates a possible
+translation between the two representations introduced above.
+
+\newtheorem{theorem}{Theorem}
+
+\begin{theorem}[Predicate--subtype equivalence]
+Let $S$ be a type, $A\colon S\to\mathrm{Prop}$,
+$Q\colon S\to\mathbb{R}$, and $B\in\mathbb{R}$. Define
+$q\colon S_A\to\mathbb{R}$ by $q(x)=Q(x.1)$, where $x.1$ is the underlying
+state. Then
+$$
+  \bigl(\forall s\in S,\ A(s)\Longrightarrow Q(s)\leq B\bigr)
+  \quad\Longleftrightarrow\quad
+  \bigl(\forall x\in S_A,\ q(x)\leq B\bigr).
+$$
+\end{theorem}
+
+\begin{proof}
+For the forward implication, take $x\in S_A$. By the definition of the
+subtype, $A(x.1)$ holds, so the assumed predicate-form bound gives
+$Q(x.1)\leq B$, which is $q(x)\leq B$.
+
+For the reverse implication, take $s\in S$ and assume $A(s)$. The pair
+consisting of $s$ and its proof of admissibility is an element of $S_A$.
+Applying the subtype-form bound to that element yields $Q(s)\leq B$.
+\end{proof}
+
+This theorem concerns only the equivalence of two formulations of a bound. It
+does not establish a numerical or physical bound on $Q$.
+
+\section{Formalization Architecture in Lean 4}
+
+A Lean development for the illustrative theorem could represent the state
+space by a type, admissibility by a predicate, and admissible states by a
+subtype. Its proof would construct a function in each direction of the logical
+equivalence, introducing a subtype element in one direction and extracting its
+state and admissibility proof in the other. Real-valued quantities would
+require an appropriate library providing the real numbers.
+
+For the actual formalization, the architecture must be determined from the
+source: imports, namespaces, definitions, theorem declarations, and proof
+dependencies cannot be inferred from the title. Lean checks proof terms against
+their declared types using its kernel, while libraries and project
+configuration determine which definitions and results are available
+\cite{lean4,mathlib}.
+
+\section{Examples and Limitations}
+
+As an illustration, take $S=\mathbb{R}$, $A(s)$ to mean $0\leq s\leq 1$,
+$Q(s)=s$, and $B=1$. For every admissible state, $Q(s)\leq B$ follows
+directly from the second inequality in $A(s)$. The admissible set is nonempty,
+since $s=0$ satisfies the condition.
+
+This example is purely mathematical; it is not an aeroastrodynamic model.
+A physically meaningful application would need to define its state variables,
+units, admissible domain, quantity of interest, and assumptions, as well as
+justify their relationship to the intended physical system. In particular,
+machine checking of a theorem would verify its logical consequences from the
+formal assumptions, not the empirical adequacy of those assumptions.
+
+\section{Verification and Reproducibility}
+
+No Lean project or \texttt{Proof.lean} was supplied, so neither a build nor a
+check for unfinished proofs has been performed. To reproduce a verification
+once the complete project is available, retain its Lean toolchain
+specification, dependency manifest, source files, and build configuration, and
+run the following command from the project directory:
+\begin{verbatim}
+lake build
+\end{verbatim}
+A successful build should be accompanied by an inspection of the relevant
+source and dependencies for \texttt{sorry} and other admitted assumptions.
+In particular, the requested zero-\texttt{sorry} condition is an additional
+requirement to check; it is not established here by the command above.
+The theorem declaration can also be inspected in Lean, including its axiomatic
+dependencies, for example with \texttt{\#print axioms} applied to its actual
+qualified name. The resulting report should record the toolchain and dependency
+versions, the exact theorem name, the build outcome, and any remaining axioms.
+
+\section{References}
+
+\begin{thebibliography}{9}
+
+\bibitem{lean4}
+Leonardo de Moura and Sebastian Ullrich.
+\newblock The Lean~4 Theorem Prover and Programming Language.
+\newblock In \emph{Automated Deduction---CADE 28}, Lecture Notes in Computer
+Science, vol.~12699, pp.~625--635. Springer, 2021.
+\newblock \url{https://doi.org/10.1007/978-3-030-79876-5_37}.
+
+\bibitem{mathlib}
+The mathlib Community.
+\newblock The Lean Mathematical Library.
+\newblock In \emph{Proceedings of the 9th ACM SIGPLAN International
+Conference on Certified Programs and Proofs}, pp.~367--381, 2020.
+\newblock \url{https://doi.org/10.1145/3372885.3373824}.
+
+\end{thebibliography}
+
+\end{document}
